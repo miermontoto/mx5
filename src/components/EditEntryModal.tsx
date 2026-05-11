@@ -2,8 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { format } from 'date-fns';
 import { enUS, es } from 'date-fns/locale';
-import { LinearGradient } from 'expo-linear-gradient';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
@@ -11,16 +10,15 @@ import {
   Platform,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
-  View
+  View,
 } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
-import { COLORS, SHADOWS } from '../constants';
+import { COLORS, FONTS, RADIUS, SPACING } from '../constants';
 import { useSettings } from '../contexts/SettingsContext';
 import { MileageEntry } from '../types';
-import { updateEntry, deleteEntry } from '../utils/storage';
+import { deleteEntry, updateEntry } from '../utils/storage';
+import { Input } from './Input';
 
 interface EditEntryModalProps {
   visible: boolean;
@@ -42,12 +40,11 @@ export const EditEntryModal: React.FC<EditEntryModalProps> = ({
   const [date, setDate] = useState(new Date());
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [kmInputFocused, setKmInputFocused] = useState(false);
-  const [noteInputFocused, setNoteInputFocused] = useState(false);
+  const [focusedInput, setFocusedInput] = useState<string | null>(null);
 
   const dateLocale = i18n.language === 'es' ? es : enUS;
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (entry) {
       setKilometers(entry.totalKilometers.toString());
       setNote(entry.note || '');
@@ -57,7 +54,6 @@ export const EditEntryModal: React.FC<EditEntryModalProps> = ({
 
   const handleSave = async () => {
     if (!entry || !kilometers) return;
-
     setSaving(true);
     try {
       await updateEntry(entry.id, {
@@ -76,158 +72,144 @@ export const EditEntryModal: React.FC<EditEntryModalProps> = ({
 
   const handleDelete = () => {
     if (!entry) return;
-
-    Alert.alert(
-      t('history.deleteTitle'),
-      t('history.deleteMessage'),
-      [
-        { text: t('common.cancel'), style: 'cancel' },
-        {
-          text: t('common.delete'),
-          style: 'destructive',
-          onPress: async () => {
-            setSaving(true);
-            try {
-              await deleteEntry(entry.id);
-              onSave();
-              onClose();
-            } catch (error) {
-              Alert.alert(t('common.error'), t('editEntry.deleteError'));
-            } finally {
-              setSaving(false);
-            }
-          },
+    Alert.alert(t('history.deleteTitle'), t('history.deleteMessage'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('common.delete'),
+        style: 'destructive',
+        onPress: async () => {
+          setSaving(true);
+          try {
+            await deleteEntry(entry.id);
+            onSave();
+            onClose();
+          } catch (error) {
+            Alert.alert(t('common.error'), t('editEntry.deleteError'));
+          } finally {
+            setSaving(false);
+          }
         },
-      ]
-    );
+      },
+    ]);
   };
 
   if (!entry) return null;
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="fade"
-      onRequestClose={onClose}
-    >
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.container}
       >
-        <TouchableOpacity
-          style={styles.backdrop}
-          activeOpacity={1}
-          onPress={onClose}
-        />
+        <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={onClose} />
 
-        <Animated.View entering={FadeIn.springify()} style={styles.content}>
-          <LinearGradient
-            colors={[COLORS.surface, COLORS.surfaceLight]}
-            style={styles.gradient}
-          >
-            {/* Header */}
-            <View style={styles.header}>
-              <Text style={styles.title}>{t('editEntry.title')}</Text>
-              <TouchableOpacity
-                onPress={onClose}
-                style={styles.closeButton}
-                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              >
-                <Ionicons name="close" size={24} color={COLORS.textSecondary} />
-              </TouchableOpacity>
-            </View>
-
-            {/* Date selector */}
+        <View style={styles.content}>
+          <View style={styles.header}>
+            <Text style={styles.title}>{t('editEntry.title')}</Text>
             <TouchableOpacity
-              style={styles.dateSelector}
-              onPress={() => setShowDatePicker(true)}
+              onPress={onClose}
+              style={styles.closeButton}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             >
-              <Text style={styles.dateLabel}>{t('editEntry.date')}</Text>
-              <View style={styles.dateValue}>
-                <Text style={styles.dateText}>
-                  {format(date, i18n.language === 'es' ? "d 'de' MMMM, yyyy" : "MMMM d, yyyy", { locale: dateLocale })}
-                </Text>
-                <Ionicons name="calendar-outline" size={20} color={settings.accentColor} />
-              </View>
+              <Ionicons name="close" size={18} color={COLORS.textMuted} />
+            </TouchableOpacity>
+          </View>
+
+          {/* fecha */}
+          <View style={styles.inputGroup}>
+            <Text style={styles.inputLabel}>{t('editEntry.date')}</Text>
+            <Input
+              focused={showDatePicker}
+              onPress={() => setShowDatePicker(true)}
+              leadingIcon={
+                <Ionicons name="calendar-outline" size={16} color={COLORS.textMuted} />
+              }
+            >
+              <Text style={styles.dateText}>
+                {format(
+                  date,
+                  i18n.language === 'es' ? "d 'de' MMMM, yyyy" : 'MMMM d, yyyy',
+                  { locale: dateLocale }
+                )}
+              </Text>
+            </Input>
+          </View>
+
+          {/* kilómetros */}
+          <View style={styles.inputGroup}>
+            <Text style={styles.inputLabel}>{t('editEntry.kilometers')}</Text>
+            <Input
+              focused={focusedInput === 'km'}
+              leadingIcon={
+                <Ionicons name="speedometer-outline" size={16} color={COLORS.textMuted} />
+              }
+              unit={t('common.kmUnit')}
+              inputProps={{
+                value: kilometers,
+                onChangeText: setKilometers,
+                keyboardType: 'numeric',
+                placeholder: t('editEntry.kilometersPlaceholder'),
+                onFocus: () => setFocusedInput('km'),
+                onBlur: () => setFocusedInput(null),
+              }}
+            />
+          </View>
+
+          {/* nota */}
+          <View style={styles.inputGroup}>
+            <Text style={styles.inputLabel}>{t('editEntry.noteOptional')}</Text>
+            <Input
+              focused={focusedInput === 'note'}
+              multiline
+              inputProps={{
+                value: note,
+                onChangeText: setNote,
+                placeholder: t('editEntry.notePlaceholder'),
+                multiline: true,
+                numberOfLines: 3,
+                onFocus: () => setFocusedInput('note'),
+                onBlur: () => setFocusedInput(null),
+              }}
+            />
+          </View>
+
+          {/* acciones */}
+          <View style={styles.actions}>
+            <TouchableOpacity
+              style={styles.deleteButton}
+              onPress={handleDelete}
+              disabled={saving}
+              activeOpacity={0.7}
+            >
+              <Ionicons name="trash-outline" size={14} color={COLORS.danger} />
+              <Text style={styles.deleteButtonText}>{t('common.delete')}</Text>
             </TouchableOpacity>
 
-            {/* Kilometers input */}
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>{t('editEntry.kilometers')}</Text>
-              <TextInput
-                style={[
-                  styles.input,
-                  { borderColor: kmInputFocused ? settings.accentColor : settings.accentColor + '30' }
-                ]}
-                value={kilometers}
-                onChangeText={setKilometers}
-                keyboardType="numeric"
-                placeholder={t('editEntry.kilometersPlaceholder')}
-                placeholderTextColor={COLORS.textTertiary}
-                onFocus={() => setKmInputFocused(true)}
-                onBlur={() => setKmInputFocused(false)}
-              />
-            </View>
-
-            {/* Note input */}
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>{t('editEntry.noteOptional')}</Text>
-              <TextInput
-                style={[
-                  styles.input,
-                  styles.noteInput,
-                  { borderColor: noteInputFocused ? settings.accentColor : settings.accentColor + '30' }
-                ]}
-                value={note}
-                onChangeText={setNote}
-                placeholder={t('editEntry.notePlaceholder')}
-                placeholderTextColor={COLORS.textTertiary}
-                multiline
-                numberOfLines={3}
-                onFocus={() => setNoteInputFocused(true)}
-                onBlur={() => setNoteInputFocused(false)}
-              />
-            </View>
-
-            {/* Action buttons */}
-            <View style={styles.actions}>
-              <TouchableOpacity
-                style={[styles.deleteButton]}
-                onPress={handleDelete}
-                disabled={saving}
-              >
-                <Ionicons name="trash-outline" size={20} color={COLORS.error} />
-                <Text style={styles.deleteButtonText}>{t('common.delete')}</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[
-                  styles.saveButton,
-                  { backgroundColor: settings.accentColor },
-                  !kilometers && styles.saveButtonDisabled
-                ]}
-                onPress={handleSave}
-                disabled={!kilometers || saving}
-              >
-                <Text style={styles.saveButtonText}>
-                  {saving ? t('common.saving') : t('common.save')}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </LinearGradient>
-        </Animated.View>
+            <TouchableOpacity
+              style={[
+                styles.saveButton,
+                { backgroundColor: settings.accentColor },
+                !kilometers && styles.saveButtonDisabled,
+              ]}
+              onPress={handleSave}
+              disabled={!kilometers || saving}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.saveButtonText}>
+                {saving ? t('common.saving') : t('common.save')}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
 
         {showDatePicker && (
           <DateTimePicker
             value={date}
             mode="date"
-            display="default"
-            onChange={(event, selectedDate) => {
-              setShowDatePicker(false);
-              if (selectedDate) {
-                setDate(selectedDate);
-              }
+            display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+            onChange={(_, selectedDate) => {
+              if (Platform.OS === 'android') setShowDatePicker(false);
+              if (selectedDate) setDate(selectedDate);
             }}
             maximumDate={new Date()}
           />
@@ -249,105 +231,94 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
   },
   content: {
     width: '90%',
-    maxWidth: 400,
-    borderRadius: 20,
-    overflow: 'hidden',
-    ...SHADOWS.large,
-  },
-  gradient: {
-    padding: 24,
+    maxWidth: 380,
+    backgroundColor: COLORS.card,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.sm,
+    padding: SPACING.lg,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 24,
+    marginBottom: SPACING.lg,
   },
   title: {
-    fontSize: 24,
-    fontWeight: '600',
+    fontFamily: FONTS.mono,
+    fontSize: 14,
+    fontWeight: '700',
     color: COLORS.text,
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
   },
   closeButton: {
-    padding: 4,
-  },
-  dateSelector: {
-    marginBottom: 20,
-  },
-  dateLabel: {
-    fontSize: 14,
-    color: COLORS.textSecondary,
-    marginBottom: 8,
-  },
-  dateValue: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+    width: 28,
+    height: 28,
     alignItems: 'center',
-    backgroundColor: COLORS.backgroundSecondary,
-    padding: 16,
-    borderRadius: 12,
-  },
-  dateText: {
-    fontSize: 16,
-    color: COLORS.text,
+    justifyContent: 'center',
   },
   inputGroup: {
-    marginBottom: 20,
+    marginBottom: SPACING.lg,
   },
   inputLabel: {
-    fontSize: 14,
-    color: COLORS.textSecondary,
-    marginBottom: 8,
+    fontFamily: FONTS.mono,
+    fontSize: 10,
+    color: COLORS.textMuted,
+    fontWeight: '700',
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+    marginBottom: SPACING.sm,
   },
-  input: {
-    backgroundColor: COLORS.backgroundSecondary,
-    borderRadius: 12,
-    padding: 16,
-    fontSize: 18,
+  dateText: {
+    flex: 1,
+    fontFamily: FONTS.mono,
+    fontSize: 13,
     color: COLORS.text,
-    borderWidth: 1,
-    minHeight: 56,
-  },
-  noteInput: {
-    minHeight: 100,
-    textAlignVertical: 'top',
   },
   actions: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginTop: 8,
+    marginTop: SPACING.sm,
   },
   deleteButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.backgroundSecondary,
-    paddingHorizontal: 20,
-    paddingVertical: 14,
-    borderRadius: 12,
-    gap: 8,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.md,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.sm,
+    gap: SPACING.sm,
   },
   deleteButtonText: {
-    fontSize: 16,
-    color: COLORS.error,
+    fontFamily: FONTS.mono,
+    fontSize: 12,
+    color: COLORS.danger,
     fontWeight: '500',
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
   },
   saveButton: {
-    paddingHorizontal: 32,
-    paddingVertical: 14,
-    borderRadius: 12,
+    paddingHorizontal: SPACING.xl,
+    paddingVertical: SPACING.md,
+    borderRadius: RADIUS.sm,
     minWidth: 120,
     alignItems: 'center',
   },
   saveButtonDisabled: {
-    opacity: 0.5,
+    opacity: 0.4,
   },
   saveButtonText: {
-    fontSize: 16,
-    color: COLORS.text,
-    fontWeight: '600',
+    fontFamily: FONTS.mono,
+    fontSize: 12,
+    color: '#fff',
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
   },
 });

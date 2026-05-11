@@ -1,6 +1,5 @@
-import DateTimePicker from '@react-native-community/datetimepicker';
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import { format } from 'date-fns';
 import { enUS, es } from 'date-fns/locale';
 import React, { useEffect, useState } from 'react';
@@ -12,17 +11,13 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
-import Animated, {
-  FadeIn,
-  SlideInDown
-} from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 import { ColorPicker } from '../components/ColorPicker';
-import { COLORS, SHADOWS } from '../constants';
+import { Input } from '../components/Input';
+import { COLORS, FONTS, RADIUS, SPACING } from '../constants';
 import { useSettings } from '../contexts/SettingsContext';
 import { DEFAULT_SETTINGS } from '../utils/storage';
 
@@ -54,9 +49,7 @@ export const SettingsScreen = () => {
   };
 
   const handleYearlyLimitChange = (text: string) => {
-    // Only allow numbers
-    const cleaned = text.replace(/[^0-9]/g, '');
-    setYearlyLimit(cleaned);
+    setYearlyLimit(text.replace(/[^0-9]/g, ''));
   };
 
   const handleYearlyLimitSubmit = async () => {
@@ -71,10 +64,8 @@ export const SettingsScreen = () => {
     setIsSaving(false);
   };
 
-  const handleDateChange = (event: any, date?: Date) => {
-    if (Platform.OS === 'android') {
-      setShowDatePicker(false);
-    }
+  const handleDateChange = (_: any, date?: Date) => {
+    if (Platform.OS === 'android') setShowDatePicker(false);
     if (date) {
       setSelectedDate(date);
       handleDateSubmit(date);
@@ -95,91 +86,77 @@ export const SettingsScreen = () => {
   };
 
   const handleReset = () => {
-    Alert.alert(
-      t('settings.resetTitle'),
-      t('settings.resetMessage'),
-      [
-        { text: t('common.cancel'), style: 'cancel' },
-        {
-          text: t('common.reset'),
-          style: 'destructive',
-          onPress: async () => {
-            setYearlyLimit(DEFAULT_SETTINGS.yearlyLimit.toString());
-            setIsSaving(true);
-            await updateSettings(DEFAULT_SETTINGS);
-            setIsSaving(false);
-          },
+    Alert.alert(t('settings.resetTitle'), t('settings.resetMessage'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('common.reset'),
+        style: 'destructive',
+        onPress: async () => {
+          setYearlyLimit(DEFAULT_SETTINGS.yearlyLimit.toString());
+          setIsSaving(true);
+          await updateSettings(DEFAULT_SETTINGS);
+          setIsSaving(false);
         },
-      ]
-    );
+      },
+    ]);
   };
 
-  const currentLanguage = LANGUAGES.find(l => l.code === i18n.language) || LANGUAGES[0];
+  const currentLanguage =
+    LANGUAGES.find((l) => l.code === i18n.language) || LANGUAGES[0];
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
-      <LinearGradient
-        colors={[COLORS.background, COLORS.backgroundSecondary]}
-        style={styles.gradient}
-      />
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>{t('settings.title')}</Text>
+      </View>
 
-      <Animated.View
-        entering={FadeIn.duration(600)}
-        style={styles.header}
-      >
-        <Text style={styles.title}>{t('settings.title')}</Text>
-      </Animated.View>
-
-      <Animated.View
-        entering={SlideInDown.delay(100).springify()}
-        style={[styles.section, { marginBottom: 0 }]}
-      >
+      {/* sección: límites */}
+      <View style={styles.section}>
         <Text style={styles.sectionTitle}>{t('settings.limits')}</Text>
 
         <View style={styles.inputGroup}>
-          <Text style={styles.inputLabel}>{t('settings.yearlyLimit')}</Text>
-          <View style={[
-            styles.inputContainer,
-            focusedInput === 'yearlyLimit' && [styles.inputContainerFocused, { borderColor: settings.accentColor }]
-          ]}>
-            <TextInput
-              style={styles.input}
-              value={yearlyLimit}
-              onChangeText={handleYearlyLimitChange}
-              onFocus={() => setFocusedInput('yearlyLimit')}
-              onBlur={() => {
+          <Text style={styles.label}>{t('settings.yearlyLimit')}</Text>
+          <Input
+            focused={focusedInput === 'yearlyLimit'}
+            unit={t('common.kmUnit')}
+            inputProps={{
+              value: yearlyLimit,
+              onChangeText: handleYearlyLimitChange,
+              keyboardType: 'numeric',
+              placeholder: '10000',
+              onFocus: () => setFocusedInput('yearlyLimit'),
+              onBlur: () => {
                 setFocusedInput(null);
                 handleYearlyLimitSubmit();
-              }}
-              keyboardType="numeric"
-              placeholder="10000"
-              placeholderTextColor={COLORS.textTertiary}
-              selectionColor={settings.accentColor}
-            />
-            <Text style={styles.inputUnit}>{t('common.kmUnit')}</Text>
-          </View>
+              },
+            }}
+          />
         </View>
 
         <View style={styles.inputGroup}>
-          <Text style={styles.inputLabel}>{t('settings.startDate')}</Text>
-          <TouchableOpacity
-            style={[
-              styles.inputContainer,
-              showDatePicker && [styles.inputContainerFocused, { borderColor: settings.accentColor }]
-            ]}
+          <Text style={styles.label}>{t('settings.startDate')}</Text>
+          <Input
+            focused={showDatePicker}
             onPress={() => setShowDatePicker(true)}
-            activeOpacity={0.8}
+            trailingIcon={
+              <Ionicons name="calendar-outline" size={16} color={COLORS.textMuted} />
+            }
           >
-            <Text style={styles.dateText}>
-              {format(new Date(settings.startDate), i18n.language === 'es' ? "d 'de' MMMM 'de' yyyy" : "MMMM d, yyyy", { locale: dateLocale })}
+            <Text style={styles.fieldText}>
+              {format(
+                new Date(settings.startDate),
+                i18n.language === 'es' ? "d 'de' MMMM, yyyy" : 'MMMM d, yyyy',
+                { locale: dateLocale }
+              )}
             </Text>
-            <Ionicons name="calendar-outline" size={20} color={COLORS.textSecondary} />
-          </TouchableOpacity>
-          <Text style={styles.helperText}>
-            {t('settings.startDateHelper', { value: settings.yearlyLimit.toLocaleString(i18n.language) })}
+          </Input>
+          <Text style={styles.helper}>
+            {t('settings.startDateHelper', {
+              value: settings.yearlyLimit.toLocaleString(i18n.language),
+            })}
           </Text>
         </View>
-      </Animated.View>
+      </View>
 
       {showDatePicker && (
         <DateTimePicker
@@ -191,34 +168,26 @@ export const SettingsScreen = () => {
         />
       )}
 
-      <Animated.View
-        entering={SlideInDown.delay(200).springify()}
-        style={styles.section}
-      >
-        <ColorPicker
-          selectedColor={settings.accentColor}
-          onColorSelect={handleColorSelect}
-        />
-      </Animated.View>
+      {/* sección: color */}
+      <View style={styles.section}>
+        <ColorPicker selectedColor={settings.accentColor} onColorSelect={handleColorSelect} />
+      </View>
 
-      <Animated.View
-        entering={SlideInDown.delay(250).springify()}
-        style={styles.section}
-      >
-        <Text style={styles.sectionTitle}>{t('settings.language')}</Text>
-        <TouchableOpacity
-          style={styles.inputContainer}
+      {/* sección: idioma */}
+      <View style={styles.section}>
+        <Text style={styles.label}>{t('settings.language')}</Text>
+        <Input
           onPress={() => setShowLanguagePicker(true)}
-          activeOpacity={0.7}
+          trailingIcon={
+            <Ionicons name="chevron-down" size={16} color={COLORS.textMuted} />
+          }
         >
-          <View style={styles.selectedOption}>
-            <Text style={styles.flagText}>{currentLanguage.flag}</Text>
-            <Text style={styles.selectedText}>{currentLanguage.name}</Text>
-          </View>
-          <Ionicons name="chevron-down" size={20} color={COLORS.textSecondary} />
-        </TouchableOpacity>
-      </Animated.View>
+          <Text style={styles.flag}>{currentLanguage.flag}</Text>
+          <Text style={styles.fieldText}>{currentLanguage.name}</Text>
+        </Input>
+      </View>
 
+      {/* modal de idioma */}
       <Modal
         visible={showLanguagePicker}
         transparent
@@ -226,11 +195,11 @@ export const SettingsScreen = () => {
         onRequestClose={() => setShowLanguagePicker(false)}
       >
         <Pressable style={styles.overlay} onPress={() => setShowLanguagePicker(false)}>
-          <View style={styles.modalContent}>
+          <Pressable style={styles.modalContent} onPress={(e) => e.stopPropagation()}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>{t('settings.selectLanguage')}</Text>
               <TouchableOpacity onPress={() => setShowLanguagePicker(false)}>
-                <Ionicons name="close" size={24} color={COLORS.textSecondary} />
+                <Ionicons name="close" size={20} color={COLORS.textMuted} />
               </TouchableOpacity>
             </View>
 
@@ -244,33 +213,40 @@ export const SettingsScreen = () => {
                     onPress={() => handleLanguageSelect(lang.code)}
                     activeOpacity={0.7}
                   >
-                    <Text style={styles.flagText}>{lang.flag}</Text>
-                    <Text style={[styles.optionText, isSelected && styles.optionTextSelected]}>
+                    <Text style={styles.flag}>{lang.flag}</Text>
+                    <Text
+                      style={[
+                        styles.optionText,
+                        isSelected && styles.optionTextSelected,
+                      ]}
+                    >
                       {lang.name}
                     </Text>
                     {isSelected && (
-                      <Ionicons name="checkmark" size={20} color={COLORS.text} />
+                      <Ionicons
+                        name="checkmark"
+                        size={16}
+                        color={settings.accentColor}
+                      />
                     )}
                   </TouchableOpacity>
                 );
               })}
             </View>
-          </View>
+          </Pressable>
         </Pressable>
       </Modal>
 
-      <Animated.View
-        entering={SlideInDown.delay(300).springify()}
-        style={styles.buttonsContainer}
-      >
+      {/* reset */}
+      <View style={styles.section}>
         <TouchableOpacity
-          style={[styles.button, styles.resetButton]}
+          style={styles.resetButton}
           onPress={handleReset}
-          activeOpacity={0.8}
+          activeOpacity={0.7}
         >
           <Text style={styles.resetButtonText}>{t('settings.resetDefaults')}</Text>
         </TouchableOpacity>
-      </Animated.View>
+      </View>
 
       {isSaving && (
         <View style={styles.savingIndicator}>
@@ -288,196 +264,150 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-  },
-  gradient: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    top: 0,
-    height: 300,
+    paddingBottom: SPACING.xxl,
   },
   header: {
-    paddingTop: 60,
-    paddingHorizontal: 20,
-    paddingBottom: 32,
+    paddingTop: 56,
+    paddingHorizontal: SPACING.lg,
+    paddingBottom: SPACING.lg,
   },
-  title: {
-    fontSize: 32,
-    fontWeight: '300',
-    color: COLORS.text,
-    letterSpacing: -1,
+  headerTitle: {
+    fontFamily: FONTS.mono,
+    fontSize: 11,
+    color: COLORS.textMuted,
+    letterSpacing: 0.6,
+    fontWeight: '700',
+    textTransform: 'uppercase',
   },
   section: {
-    paddingHorizontal: 20,
-    marginBottom: 32,
+    paddingHorizontal: SPACING.lg,
+    marginBottom: SPACING.xl,
   },
   sectionTitle: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
-    letterSpacing: 2,
-    fontWeight: '600',
-    marginBottom: 16,
+    fontFamily: FONTS.mono,
+    fontSize: 11,
+    color: COLORS.textMuted,
+    letterSpacing: 0.6,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    marginBottom: SPACING.md,
   },
   inputGroup: {
-    marginBottom: 20,
+    marginBottom: SPACING.md,
   },
-  inputLabel: {
+  label: {
+    fontFamily: FONTS.mono,
+    fontSize: 11,
+    color: COLORS.textMuted,
+    letterSpacing: 0.6,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    marginBottom: SPACING.sm,
+  },
+  fieldText: {
+    flex: 1,
+    fontFamily: FONTS.mono,
+    fontSize: 13,
+    color: COLORS.text,
+  },
+  flag: {
     fontSize: 14,
-    color: COLORS.text,
-    marginBottom: 12,
-    fontWeight: '500',
+    marginRight: SPACING.sm,
   },
-  inputContainer: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    minHeight: 56,
-    ...SHADOWS.small,
-  },
-  input: {
-    flex: 1,
-    paddingVertical: 16,
-    fontSize: 18,
-    color: COLORS.text,
-    fontWeight: '400',
-  },
-  inputUnit: {
-    fontSize: 16,
-    color: COLORS.textSecondary,
-    fontWeight: '500',
-    marginLeft: 8,
-  },
-  dateText: {
-    flex: 1,
-    paddingVertical: 16,
-    fontSize: 18,
-    color: COLORS.text,
-    fontWeight: '400',
-  },
-  helperText: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
-    marginTop: 8,
-    paddingHorizontal: 4,
-    lineHeight: 16,
-  },
-  buttonsContainer: {
-    paddingHorizontal: 20,
-    paddingBottom: 40,
-  },
-  button: {
-    borderRadius: 16,
-    overflow: 'hidden',
-    marginBottom: 12,
-  },
-  saveButton: {
-    ...SHADOWS.medium,
-  },
-  buttonGradient: {
-    paddingVertical: 20,
-    alignItems: 'center',
-  },
-  saveButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: COLORS.text,
-    letterSpacing: 1.5,
+  helper: {
+    fontFamily: FONTS.mono,
+    fontSize: 10,
+    color: COLORS.textDim,
+    marginTop: SPACING.sm,
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
   },
   resetButton: {
-    backgroundColor: 'transparent',
-    paddingVertical: 16,
+    paddingVertical: SPACING.md,
     alignItems: 'center',
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.sm,
   },
   resetButtonText: {
-    fontSize: 14,
-    color: COLORS.textSecondary,
-    fontWeight: '500',
+    fontFamily: FONTS.mono,
+    fontSize: 12,
+    color: COLORS.textMuted,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
   },
   savingIndicator: {
     position: 'absolute',
-    top: 80,
-    right: 20,
-    backgroundColor: COLORS.surface,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
+    top: 60,
+    right: SPACING.lg,
+    backgroundColor: COLORS.card,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.xs,
     borderWidth: 1,
     borderColor: COLORS.border,
+    borderRadius: RADIUS.sm,
   },
   savingText: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
-    fontWeight: '500',
-  },
-  inputContainerFocused: {
-    borderColor: COLORS.primary,
-    backgroundColor: COLORS.surfaceLight,
-  },
-  selectedOption: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  selectedText: {
-    fontSize: 16,
-    color: COLORS.text,
-    fontWeight: '500',
-  },
-  flagText: {
-    fontSize: 20,
-    marginRight: 12,
+    fontFamily: FONTS.mono,
+    fontSize: 10,
+    color: COLORS.textMuted,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
   },
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 20,
+    padding: SPACING.lg,
   },
   modalContent: {
-    backgroundColor: COLORS.background,
-    borderRadius: 16,
+    backgroundColor: COLORS.card,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.sm,
     width: '100%',
-    maxWidth: 340,
-    ...SHADOWS.large,
+    maxWidth: 320,
   },
   modalHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: 16,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.md,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
   },
   modalTitle: {
-    fontSize: 18,
-    fontWeight: '600',
+    fontFamily: FONTS.mono,
+    fontSize: 13,
+    fontWeight: '700',
     color: COLORS.text,
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
   },
   optionsList: {
-    padding: 8,
+    paddingVertical: SPACING.xs,
   },
   option: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 16,
-    borderRadius: 10,
-    marginVertical: 2,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.md,
   },
   optionSelected: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.cardHover,
   },
   optionText: {
     flex: 1,
-    fontSize: 16,
-    color: COLORS.textSecondary,
+    fontFamily: FONTS.mono,
+    fontSize: 13,
+    color: COLORS.textMuted,
   },
   optionTextSelected: {
     color: COLORS.text,
-    fontWeight: '600',
+    fontWeight: '700',
   },
 });

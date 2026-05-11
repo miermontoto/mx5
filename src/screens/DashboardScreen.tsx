@@ -7,7 +7,7 @@ import { FloatingActionButton } from '../components/FloatingActionButton';
 import { MainCard } from '../components/MainCard';
 import { MainStat } from '../components/MainStat';
 import { SecondaryStat } from '../components/SecondaryStat';
-import { COLORS, FONTS, FONT_WEIGHTS, TEXT_STYLES } from '../constants';
+import { COLORS, FONTS, SPACING } from '../constants';
 import { useSettings } from '../contexts/SettingsContext';
 import { YearlyData } from '../types';
 import {
@@ -44,7 +44,7 @@ export const DashboardScreen = () => {
 
   useFocusEffect(useCallback(() => { fetchData(); }, []));
 
-  // Calculate all metrics
+  // métricas
   const totalKm = yearData ? getTotalKilometers(yearData) : 0;
   const targetKm = getTargetForToday(settings);
   const variance = yearData ? getVarianceFromTarget(yearData, settings) : 0;
@@ -55,7 +55,7 @@ export const DashboardScreen = () => {
   const requiredDailyAvg = yearData ? getRequiredDailyAverage(yearData, settings) : 0;
   const percentage = (totalKm / settings.yearlyLimit) * 100;
 
-  // Calculate colors
+  // colores derivados
   const startDate = new Date(settings.startDate);
   const daysPassedRatio = differenceInDays(new Date(), startDate) / 365;
   const varianceColor = getColorForValue(variance, 'variance', settings.yearlyLimit);
@@ -67,13 +67,25 @@ export const DashboardScreen = () => {
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.contentContainer}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.text} />}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={COLORS.textMuted}
+            progressBackgroundColor={COLORS.card}
+          />
+        }
+        showsVerticalScrollIndicator={false}
       >
-        <Text style={styles.header}>{t('dashboard.header')}</Text>
+        <View style={styles.header}>
+          <Text style={styles.headerTitle}>{t('dashboard.header')}</Text>
+          <Text style={[styles.headerYear, { color: settings.accentColor }]}>
+            {new Date().getFullYear()}
+          </Text>
+        </View>
 
         <MainCard totalKm={totalKm} percentage={percentage} />
 
-        {/* Primary stats */}
         <View style={styles.primaryStats}>
           <MainStat
             label={t('dashboard.difference')}
@@ -83,7 +95,6 @@ export const DashboardScreen = () => {
             color={varianceColor}
             showSign
           />
-          <View style={styles.divider} />
           <MainStat
             label={t('dashboard.projection')}
             value={projectedTotal}
@@ -93,7 +104,6 @@ export const DashboardScreen = () => {
           />
         </View>
 
-        {/* Secondary stats grid */}
         <View style={styles.grid}>
           <SecondaryStat
             value={requiredDailyAvg.toFixed(1)}
@@ -114,6 +124,7 @@ export const DashboardScreen = () => {
           />
         </View>
 
+        <View style={styles.fabSpacer} />
       </ScrollView>
 
       <FloatingActionButton onPress={() => navigation.navigate('AddEntry')} />
@@ -131,43 +142,41 @@ const styles = StyleSheet.create({
   },
   contentContainer: {
     flexGrow: 1,
-    paddingHorizontal: 16,
-    paddingTop: 60,
+    paddingHorizontal: SPACING.lg,
+    paddingTop: 56,
   },
   header: {
-    fontSize: 14,
-    color: COLORS.textSecondary,
-    opacity: 0.5,
-    letterSpacing: 3,
-    marginBottom: 40,
-    textAlign: 'center',
-    fontFamily: FONTS.semiBold,
-    fontWeight: FONT_WEIGHTS.semiBold,
-    ...TEXT_STYLES.webTextStyle,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: SPACING.lg,
+  },
+  headerTitle: {
+    fontFamily: FONTS.mono,
+    fontSize: 11,
+    color: COLORS.textMuted,
+    letterSpacing: 0.6,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+  },
+  headerYear: {
+    fontFamily: FONTS.mono,
+    fontSize: 12,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'] as any,
   },
   primaryStats: {
     flexDirection: 'row',
-    marginBottom: 24,
-    gap: 12,
-  },
-  divider: {
-    display: 'none',
+    marginBottom: SPACING.sm,
+    gap: SPACING.sm,
   },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    marginHorizontal: -6,
-    marginBottom: 24,
+    marginHorizontal: -SPACING.xs,
+    marginBottom: SPACING.md,
   },
-  carContainer: {
-    alignItems: 'center',
-    marginTop: 32,
-  },
-  hint: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
-    marginTop: 12,
-    textTransform: 'uppercase',
-    letterSpacing: 1,
+  fabSpacer: {
+    height: 80,
   },
 });

@@ -4,18 +4,43 @@
     "appVersionSource": "remote"
   },
   "build": {
+    "base": {
+      "node": "22.12.0",
+      "pnpm": "9.15.0"
+    },
     "development": {
+      "extends": "base",
       "developmentClient": true,
       "distribution": "internal"
     },
     "preview": {
-      "distribution": "internal"
+      "extends": "base",
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      }
+    },
+    "preview-aab": {
+      "extends": "base",
+      "distribution": "internal",
+      "android": {
+        "buildType": "app-bundle"
+      }
     },
     "production": {
-      "autoIncrement": true
+      "extends": "base",
+      "autoIncrement": true,
+      "android": {
+        "buildType": "app-bundle"
+      }
     }
   },
   "submit": {
-    "production": {}
+    "production": {
+      "android": {
+        "serviceAccountKeyPath": "/home/mier/Downloads/neat-verbena-287711-17fec19fd669.json",
+        "track": "internal"
+      }
+    }
   }
 }

@@ -1,96 +1,91 @@
-import { StyleSheet, Platform } from 'react-native';
-import { FONTS, FONT_WEIGHTS, TEXT_STYLES } from '../constants/fonts';
+import { Platform, StyleSheet } from 'react-native';
 import { COLORS } from '../constants';
+import { FONTS, FONT_WEIGHTS, TEXT_STYLES } from '../constants/fonts';
 
+// tipografía sis-style: monospace para datos/labels, sans para cuerpo
 export const globalTextStyles = StyleSheet.create({
-  // Base text style with anti-aliasing
   text: {
-    fontFamily: FONTS.regular,
+    fontFamily: FONTS.sans,
     color: COLORS.text,
     ...TEXT_STYLES.webTextStyle,
   },
-  
-  // Headings
+
+  // cabeceras: mono compacto, sin letter-spacing negativo
   h1: {
-    fontFamily: FONTS.light,
-    fontSize: 32,
-    fontWeight: FONT_WEIGHTS.light,
-    letterSpacing: -1,
-    color: COLORS.text,
-    ...TEXT_STYLES.webTextStyle,
-  },
-  
-  h2: {
-    fontFamily: FONTS.regular,
+    fontFamily: FONTS.mono,
     fontSize: 24,
-    fontWeight: FONT_WEIGHTS.regular,
-    letterSpacing: -0.5,
+    fontWeight: FONT_WEIGHTS.bold,
     color: COLORS.text,
     ...TEXT_STYLES.webTextStyle,
   },
-  
-  h3: {
-    fontFamily: FONTS.medium,
+  h2: {
+    fontFamily: FONTS.mono,
     fontSize: 18,
-    fontWeight: FONT_WEIGHTS.medium,
+    fontWeight: FONT_WEIGHTS.bold,
     color: COLORS.text,
     ...TEXT_STYLES.webTextStyle,
   },
-  
-  // Body text
+  h3: {
+    fontFamily: FONTS.mono,
+    fontSize: 14,
+    fontWeight: FONT_WEIGHTS.bold,
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+    color: COLORS.text,
+    ...TEXT_STYLES.webTextStyle,
+  },
+
+  // cuerpo en sans
   body: {
-    fontFamily: FONTS.regular,
-    fontSize: 16,
-    fontWeight: FONT_WEIGHTS.regular,
-    lineHeight: 24,
-    color: COLORS.text,
-    ...TEXT_STYLES.webTextStyle,
-  },
-  
-  bodySmall: {
-    fontFamily: FONTS.regular,
+    fontFamily: FONTS.sans,
     fontSize: 14,
     fontWeight: FONT_WEIGHTS.regular,
     lineHeight: 20,
-    color: COLORS.textSecondary,
+    color: COLORS.text,
     ...TEXT_STYLES.webTextStyle,
   },
-  
-  // Labels
+  bodySmall: {
+    fontFamily: FONTS.sans,
+    fontSize: 13,
+    fontWeight: FONT_WEIGHTS.regular,
+    lineHeight: 18,
+    color: COLORS.textMuted,
+    ...TEXT_STYLES.webTextStyle,
+  },
+
+  // labels: mono, uppercase, muted
   label: {
-    fontFamily: FONTS.semiBold,
-    fontSize: 12,
-    fontWeight: FONT_WEIGHTS.semiBold,
-    letterSpacing: 2,
+    fontFamily: FONTS.mono,
+    fontSize: 11,
+    fontWeight: FONT_WEIGHTS.bold,
+    letterSpacing: 0.6,
     textTransform: 'uppercase',
-    color: COLORS.textSecondary,
+    color: COLORS.textMuted,
     ...TEXT_STYLES.webTextStyle,
   },
-  
-  // Buttons
+
+  // botones: mono, uppercase
   button: {
-    fontFamily: FONTS.semiBold,
-    fontSize: 16,
-    fontWeight: FONT_WEIGHTS.semiBold,
-    letterSpacing: 1.5,
+    fontFamily: FONTS.mono,
+    fontSize: 13,
+    fontWeight: FONT_WEIGHTS.medium,
+    letterSpacing: 0.5,
     textTransform: 'uppercase',
     color: COLORS.text,
     ...TEXT_STYLES.webTextStyle,
   },
-  
-  // Numbers
-  number: {
-    fontFamily: Platform.select({
-      ios: 'System',
-      android: 'Roboto',
-      web: '"SF Mono", Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
-      default: 'System',
-    }),
+
+  // datos numéricos: mono con tabular-nums para alineación
+  data: {
+    fontFamily: FONTS.mono,
+    fontSize: 16,
+    fontWeight: FONT_WEIGHTS.bold,
+    fontVariant: ['tabular-nums'] as any,
+    color: COLORS.text,
     ...TEXT_STYLES.webTextStyle,
   },
 });
 
-// Function to apply global styles to web
 export const applyWebStyles = () => {
   if (Platform.OS === 'web' && typeof document !== 'undefined') {
     const style = document.createElement('style');
@@ -99,18 +94,17 @@ export const applyWebStyles = () => {
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;
       }
-      
+
       body {
-        font-family: ${FONTS.regular};
+        font-family: ${FONTS.mono};
         background-color: ${COLORS.background};
         color: ${COLORS.text};
       }
-      
+
       input, textarea, select {
-        font-family: ${FONTS.regular};
+        font-family: ${FONTS.mono};
       }
-      
-      /* Better number rendering */
+
       .tabular-nums {
         font-variant-numeric: tabular-nums;
       }

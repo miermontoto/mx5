@@ -2,85 +2,71 @@ export * from './fonts';
 
 export const YEARLY_LIMIT = 10000;
 
+// paleta sis-style: fondo casi negro, superficies planas, acento por settings.accentColor
 export const COLORS = {
-  // Base colors
-  background: "#050505",
-  backgroundSecondary: "#0A0A0A",
-  surface: "#0F0F0F",
-  surfaceLight: "#1A1A1A",
-  surfaceElevated: "#1F1F1F",
-  text: "#FFFFFF",
-  textSecondary: "#999999",
-  textTertiary: "#666666",
-  border: "#222222",
-  borderLight: "#333333",
+  // superficies
+  background: '#080a0c',
+  card: '#0f1214',
+  cardHover: '#161a1d',
+  border: '#1e2a2a',
 
-  // Brand colors
-  primary: "#CC0000",
-  primaryDark: "#990000",
-  primaryLight: "#FF0000",
-  primaryGlow: "#CC000020",
+  // texto
+  text: '#e0e8e8',
+  textMuted: '#6a7a7a',
+  textDim: '#3d4848',
 
-  // Status colors with better contrast
-  excellent: "#00E676",
-  good: "#66BB6A",
-  neutral: "#FFA726",
-  warning: "#FF7043",
-  danger: "#FF5252",
-  error: "#FF5252",
+  // estados (usados por utils/colors.ts para colorear métricas)
+  excellent: '#1db954',
+  good: '#4ec97a',
+  neutral: '#f0c040',
+  warning: '#e8943c',
+  danger: '#e74c3c',
+  // alias retro-compatible para utils/colors.ts
+  error: '#e74c3c',
 
-  // Gradients
-  gradientStart: "#CC0000",
-  gradientEnd: "#FF0000",
-  gradientAccent: "#FF3333",
-  
-  // Dark gradients for backgrounds
-  darkGradientStart: "#0A0A0A",
-  darkGradientEnd: "#1A1A1A",
-  
-  // Mesh gradient colors
-  meshColor1: "#CC000010",
-  meshColor2: "#FF000008",
-  meshColor3: "#FF333305",
-
-  // Glass effect
-  glass: "rgba(255, 255, 255, 0.05)",
-  glassLight: "rgba(255, 255, 255, 0.1)",
-  glassBorder: "rgba(255, 255, 255, 0.15)",
-  glassDark: "rgba(0, 0, 0, 0.3)",
-  
-  // Shadows
-  shadowPrimary: "#CC0000",
-  shadowDark: "#000000",
+  // sombras (apenas usadas — diseño plano)
+  shadow: '#000000',
 };
 
 export const SHADOWS = {
-  small: {
-    shadowColor: COLORS.shadowDark,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 3.84,
-    elevation: 2,
+  none: {
+    shadowColor: 'transparent',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0,
+    shadowRadius: 0,
+    elevation: 0,
+  },
+  subtle: {
+    shadowColor: COLORS.shadow,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.15,
+    shadowRadius: 2,
+    elevation: 1,
   },
   medium: {
-    shadowColor: COLORS.shadowDark,
+    shadowColor: COLORS.shadow,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.30,
-    shadowRadius: 4.65,
+    shadowOpacity: 0.25,
+    shadowRadius: 16,
     elevation: 4,
   },
-  large: {
-    shadowColor: COLORS.shadowPrimary,
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.3,
-    shadowRadius: 20,
-    elevation: 10,
-  },
-  glow: {
-    shadowColor: COLORS.shadowPrimary,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.5,
-    shadowRadius: 20,
-    elevation: 10,
-  },
+};
+
+// espaciado en múltiplos de 4
+export const SPACING = {
+  xs: 4,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 24,
+  xxl: 32,
+};
+
+// radio brutalista: 2px en todas partes, full para círculos
+export const RADIUS = {
+  none: 0,
+  sm: 2,
+  md: 2,
+  lg: 2,
+  full: 9999,
 };

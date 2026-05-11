@@ -1,33 +1,23 @@
-import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  Alert,
-  ScrollView,
-  TextInput,
-  KeyboardAvoidingView,
-  Platform,
-} from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import DateTimePicker from '@react-native-community/datetimepicker';
-import Animated, {
-  FadeIn,
-  FadeInDown,
-  useSharedValue,
-  useAnimatedStyle,
-  withSpring,
-} from 'react-native-reanimated';
-import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import { format } from 'date-fns';
 import { enUS, es } from 'date-fns/locale';
-import { COLORS, SHADOWS } from '../constants';
+import React, { useState } from 'react';
+import {
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { Input } from '../components/Input';
+import { COLORS, FONTS, RADIUS, SPACING } from '../constants';
 import { useSettings } from '../contexts/SettingsContext';
 import { saveConfig } from '../utils/storage';
-
-const AnimatedTouchableOpacity = Animated.createAnimatedComponent(TouchableOpacity);
 
 export const SetupScreen = ({ navigation }: any) => {
   const { t, i18n } = useTranslation();
@@ -37,42 +27,29 @@ export const SetupScreen = ({ navigation }: any) => {
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [focusedInput, setFocusedInput] = useState<string | null>(null);
 
-  const buttonScale = useSharedValue(1);
   const dateLocale = i18n.language === 'es' ? es : enUS;
 
   const handleSave = async () => {
-    buttonScale.value = withSpring(0.95);
-
     try {
-      // Update settings with the initial configuration
       await updateSettings({
         ...settings,
         startDate: startDate.toISOString(),
         initialKilometers: initialKm ? Number(initialKm) : 0,
       });
 
-      // Also save to config for backward compatibility
       await saveConfig({
         startDate: startDate.toISOString(),
         initialKilometers: initialKm ? Number(initialKm) : undefined,
       });
 
-      buttonScale.value = withSpring(1);
       navigation.replace('Main');
     } catch (error) {
-      buttonScale.value = withSpring(1);
       Alert.alert(t('common.error'), t('setup.saveError'));
     }
   };
 
-  const buttonAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: buttonScale.value }],
-  }));
-
   const handleKmChange = (text: string) => {
-    // Only allow numbers
-    const cleaned = text.replace(/[^0-9]/g, '');
-    setInitialKm(cleaned);
+    setInitialKm(text.replace(/[^0-9]/g, ''));
   };
 
   return (
@@ -80,118 +57,90 @@ export const SetupScreen = ({ navigation }: any) => {
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
-      <LinearGradient
-        colors={[COLORS.background, COLORS.backgroundSecondary]}
-        style={styles.gradient}
-      />
-
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        <Animated.View
-          entering={FadeIn.duration(800)}
-          style={styles.header}
-        >
-          <View style={styles.iconContainer}>
-            <LinearGradient
-              colors={[settings.accentColor, settings.accentColor + 'CC']}
-              style={styles.iconGradient}
-            >
-              <Ionicons name="car-sport" size={40} color={COLORS.text} />
-            </LinearGradient>
+        <View style={styles.header}>
+          <View
+            style={[
+              styles.iconBox,
+              { backgroundColor: settings.accentColor },
+            ]}
+          >
+            <Ionicons name="car-sport" size={28} color="#fff" />
           </View>
 
           <Text style={styles.title}>{t('setup.welcome')}</Text>
           <Text style={styles.subtitle}>
-            {t('setup.subtitle', { value: settings.yearlyLimit.toLocaleString(i18n.language) })}
+            {t('setup.subtitle', {
+              value: settings.yearlyLimit.toLocaleString(i18n.language),
+            })}
           </Text>
-        </Animated.View>
+        </View>
 
-        <Animated.View
-          entering={FadeInDown.delay(200).springify()}
-          style={styles.form}
-        >
-          <View style={styles.section}>
-            <Text style={styles.label}>{t('setup.startDateLabel')}</Text>
-            <TouchableOpacity
-              style={[
-                styles.inputContainer,
-                showDatePicker && [styles.inputContainerFocused, { borderColor: settings.accentColor }]
-              ]}
-              onPress={() => setShowDatePicker(true)}
-              activeOpacity={0.8}
-            >
-              <Ionicons name="calendar-outline" size={20} color={COLORS.textSecondary} />
-              <Text style={styles.dateText}>
-                {format(startDate, i18n.language === 'es' ? "d 'de' MMMM 'de' yyyy" : "MMMM d, yyyy", { locale: dateLocale })}
-              </Text>
-            </TouchableOpacity>
-            <Text style={styles.helper}>
-              {t('setup.startDateHelper', { value: settings.yearlyLimit.toLocaleString(i18n.language) })}
-            </Text>
-          </View>
-
-          <View style={styles.section}>
-            <Text style={styles.label}>{t('setup.initialKmLabel')}</Text>
-            <View style={[
-              styles.inputContainer,
-              focusedInput === 'km' && [styles.inputContainerFocused, { borderColor: settings.accentColor }]
-            ]}>
-              <Ionicons name="speedometer-outline" size={20} color={COLORS.textSecondary} />
-              <TextInput
-                style={styles.input}
-                value={initialKm}
-                onChangeText={handleKmChange}
-                onFocus={() => setFocusedInput('km')}
-                onBlur={() => setFocusedInput(null)}
-                keyboardType="numeric"
-                placeholder="0"
-                placeholderTextColor={COLORS.textTertiary}
-                selectionColor={settings.accentColor}
-              />
-              <Text style={styles.inputUnit}>{t('common.kmUnit')}</Text>
-            </View>
-            <Text style={styles.helper}>
-              {t('setup.initialKmHelper')}
-            </Text>
-          </View>
-        </Animated.View>
-
-        <Animated.View
-          entering={FadeInDown.delay(400).springify()}
-          style={styles.buttonContainer}
-        >
-          <AnimatedTouchableOpacity
-            style={[styles.saveButton, buttonAnimatedStyle]}
-            onPress={handleSave}
-            activeOpacity={0.8}
+        <View style={styles.section}>
+          <Text style={styles.label}>{t('setup.startDateLabel')}</Text>
+          <Input
+            focused={showDatePicker}
+            onPress={() => setShowDatePicker(true)}
+            leadingIcon={
+              <Ionicons name="calendar-outline" size={16} color={COLORS.textMuted} />
+            }
           >
-            <LinearGradient
-              colors={[settings.accentColor, settings.accentColor + 'CC']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.buttonGradient}
-            >
-              <Text style={styles.saveButtonText}>{t('common.start').toUpperCase()}</Text>
-              <Ionicons name="arrow-forward" size={20} color={COLORS.text} style={styles.buttonIcon} />
-            </LinearGradient>
-          </AnimatedTouchableOpacity>
-        </Animated.View>
+            <Text style={styles.fieldText}>
+              {format(
+                startDate,
+                i18n.language === 'es' ? "d 'de' MMMM, yyyy" : 'MMMM d, yyyy',
+                { locale: dateLocale }
+              )}
+            </Text>
+          </Input>
+          <Text style={styles.helper}>
+            {t('setup.startDateHelper', {
+              value: settings.yearlyLimit.toLocaleString(i18n.language),
+            })}
+          </Text>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.label}>{t('setup.initialKmLabel')}</Text>
+          <Input
+            focused={focusedInput === 'km'}
+            leadingIcon={
+              <Ionicons name="speedometer-outline" size={16} color={COLORS.textMuted} />
+            }
+            unit={t('common.kmUnit')}
+            inputProps={{
+              value: initialKm,
+              onChangeText: handleKmChange,
+              keyboardType: 'numeric',
+              placeholder: '0',
+              onFocus: () => setFocusedInput('km'),
+              onBlur: () => setFocusedInput(null),
+            }}
+          />
+          <Text style={styles.helper}>{t('setup.initialKmHelper')}</Text>
+        </View>
+
+        <TouchableOpacity
+          style={[styles.saveButton, { backgroundColor: settings.accentColor }]}
+          onPress={handleSave}
+          activeOpacity={0.8}
+        >
+          <Text style={styles.saveButtonText}>{t('common.start').toUpperCase()}</Text>
+          <Ionicons name="arrow-forward" size={16} color="#fff" style={styles.buttonIcon} />
+        </TouchableOpacity>
 
         {showDatePicker && (
           <DateTimePicker
             value={startDate}
             mode="date"
             display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-            onChange={(event, selectedDate) => {
-              if (Platform.OS === 'android') {
-                setShowDatePicker(false);
-              }
-              if (selectedDate) {
-                setStartDate(selectedDate);
-              }
+            onChange={(_, selectedDate) => {
+              if (Platform.OS === 'android') setShowDatePicker(false);
+              if (selectedDate) setStartDate(selectedDate);
             }}
             maximumDate={new Date()}
           />
@@ -206,128 +155,87 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.background,
   },
-  gradient: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    top: 0,
-    bottom: 0,
-  },
   scrollView: {
     flex: 1,
   },
   content: {
     flexGrow: 1,
-    paddingHorizontal: 20,
+    paddingHorizontal: SPACING.lg,
     paddingTop: 80,
     paddingBottom: 40,
   },
   header: {
     alignItems: 'center',
-    marginBottom: 48,
+    marginBottom: SPACING.xxl,
   },
-  iconContainer: {
-    marginBottom: 24,
-  },
-  iconGradient: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
+  iconBox: {
+    width: 56,
+    height: 56,
+    borderRadius: RADIUS.sm,
     alignItems: 'center',
     justifyContent: 'center',
-    ...SHADOWS.large,
+    marginBottom: SPACING.lg,
   },
   title: {
-    fontSize: 36,
-    fontWeight: '300',
+    fontFamily: FONTS.mono,
+    fontSize: 18,
+    fontWeight: '700',
     color: COLORS.text,
-    marginBottom: 12,
-    letterSpacing: -1,
+    marginBottom: SPACING.sm,
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
   },
   subtitle: {
-    fontSize: 16,
-    color: COLORS.textSecondary,
-    lineHeight: 24,
+    fontFamily: FONTS.sans,
+    fontSize: 13,
+    color: COLORS.textMuted,
+    lineHeight: 18,
     textAlign: 'center',
-    paddingHorizontal: 20,
-  },
-  form: {
-    marginBottom: 32,
+    paddingHorizontal: SPACING.lg,
   },
   section: {
-    marginBottom: 32,
+    marginBottom: SPACING.lg,
   },
   label: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
-    letterSpacing: 2,
-    fontWeight: '600',
-    marginBottom: 16,
+    fontFamily: FONTS.mono,
+    fontSize: 11,
+    color: COLORS.textMuted,
+    letterSpacing: 0.6,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    marginBottom: SPACING.sm,
   },
-  inputContainer: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    minHeight: 56,
-    ...SHADOWS.small,
-  },
-  inputContainerFocused: {
-    borderColor: COLORS.primary,
-    backgroundColor: COLORS.surfaceLight,
-  },
-  dateText: {
+  fieldText: {
     flex: 1,
-    fontSize: 18,
+    fontFamily: FONTS.mono,
+    fontSize: 13,
     color: COLORS.text,
-    marginLeft: 12,
-    fontWeight: '400',
-  },
-  input: {
-    flex: 1,
-    fontSize: 18,
-    color: COLORS.text,
-    marginLeft: 12,
-    paddingVertical: 16,
-    fontWeight: '400',
-  },
-  inputUnit: {
-    fontSize: 16,
-    color: COLORS.textSecondary,
-    fontWeight: '500',
-    marginLeft: 8,
   },
   helper: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
-    marginTop: 8,
-    paddingHorizontal: 4,
-    lineHeight: 16,
-  },
-  buttonContainer: {
-    marginTop: 24,
+    fontFamily: FONTS.mono,
+    fontSize: 10,
+    color: COLORS.textDim,
+    marginTop: SPACING.sm,
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
   },
   saveButton: {
-    borderRadius: 16,
-    overflow: 'hidden',
-    ...SHADOWS.medium,
-  },
-  buttonGradient: {
     flexDirection: 'row',
-    paddingVertical: 20,
+    paddingVertical: SPACING.md,
+    borderRadius: RADIUS.sm,
     alignItems: 'center',
     justifyContent: 'center',
+    marginTop: SPACING.md,
   },
   saveButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: COLORS.text,
-    letterSpacing: 1.5,
+    fontFamily: FONTS.mono,
+    fontSize: 13,
+    color: '#fff',
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
   },
   buttonIcon: {
-    marginLeft: 8,
+    marginLeft: SPACING.sm,
   },
 });

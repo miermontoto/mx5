@@ -7,8 +7,8 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useTranslation } from 'react-i18next';
-import { COLORS } from './src/constants';
-import { SettingsProvider } from './src/contexts/SettingsContext';
+import { COLORS, FONTS } from './src/constants';
+import { SettingsProvider, useSettings } from './src/contexts/SettingsContext';
 import './src/i18n';
 import { AddEntryScreen } from './src/screens/AddEntryScreen';
 import { DashboardScreen } from './src/screens/DashboardScreen';
@@ -21,21 +21,30 @@ import { loadConfig } from './src/utils/storage';
 const Stack = createStackNavigator();
 const Tab = createBottomTabNavigator();
 
+// el TabNavigator necesita acceso a settings.accentColor para teñir la pestaña activa
 function TabNavigator() {
   const { t } = useTranslation();
+  const { settings } = useSettings();
   return (
     <Tab.Navigator
       screenOptions={{
         tabBarStyle: {
-          backgroundColor: COLORS.background,
+          backgroundColor: COLORS.card,
           borderTopColor: COLORS.border,
           borderTopWidth: 1,
-          height: 80,
-          paddingBottom: 20,
-          paddingTop: 10,
+          height: 60,
+          paddingBottom: 8,
+          paddingTop: 6,
         },
-        tabBarActiveTintColor: COLORS.text,
-        tabBarInactiveTintColor: COLORS.textSecondary,
+        tabBarLabelStyle: {
+          fontFamily: FONTS.mono as any,
+          fontSize: 9,
+          fontWeight: '700',
+          letterSpacing: 0.6,
+          textTransform: 'uppercase',
+        },
+        tabBarActiveTintColor: settings.accentColor,
+        tabBarInactiveTintColor: COLORS.textMuted,
         headerShown: false,
       }}
     >
@@ -76,7 +85,6 @@ function TabNavigator() {
 export default function App() {
   const [isLoading, setIsLoading] = useState(true);
   const [hasConfig, setHasConfig] = useState(false);
-  const [fontsLoaded, setFontsLoaded] = useState(false);
 
   useEffect(() => {
     loadAssetsAndConfig();
@@ -85,30 +93,25 @@ export default function App() {
 
   const loadAssetsAndConfig = async () => {
     try {
-      // Load fonts - using system fonts for now
-      // To use custom fonts, download Inter font files and uncomment below
-      // await Font.loadAsync({
-      //   'Inter-Regular': require('./src/assets/fonts/Inter-Regular.ttf'),
-      //   'Inter-Medium': require('./src/assets/fonts/Inter-Medium.ttf'),
-      //   'Inter-SemiBold': require('./src/assets/fonts/Inter-SemiBold.ttf'),
-      //   'Inter-Bold': require('./src/assets/fonts/Inter-Bold.ttf'),
-      //   'Inter-Light': require('./src/assets/fonts/Inter-Light.ttf'),
-      // });
-      setFontsLoaded(true);
-
-      // Check config
       const config = await loadConfig();
       setHasConfig(!!config);
     } catch (error) {
-      console.error('Error loading assets:', error);
+      console.error('Error loading config:', error);
     } finally {
       setIsLoading(false);
     }
   };
 
-  if (isLoading || !fontsLoaded) {
+  if (isLoading) {
     return (
-      <View style={{ flex: 1, backgroundColor: COLORS.background, justifyContent: 'center', alignItems: 'center' }}>
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: COLORS.background,
+          justifyContent: 'center',
+          alignItems: 'center',
+        }}
+      >
         <ActivityIndicator size="large" color={COLORS.text} />
       </View>
     );

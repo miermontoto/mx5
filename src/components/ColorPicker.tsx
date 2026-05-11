@@ -1,33 +1,40 @@
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import React, { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { COLORS, SHADOWS } from '../constants';
+import { COLORS, FONTS, RADIUS, SPACING } from '../constants';
 
 interface ColorPickerProps {
   selectedColor: string;
   onColorSelect: (color: string) => void;
 }
 
-const PRESET_COLORS = [
-  { nameKey: 'colors.soulRed', color: '#CC0000', gradient: ['#CC0000', '#FF0000'] as [string, string] },
-  { nameKey: 'colors.racingBlue', color: '#0080FF', gradient: ['#0080FF', '#00A8FF'] as [string, string] },
-  { nameKey: 'colors.britishGreen', color: '#004225', gradient: ['#004225', '#006B3C'] as [string, string] },
-  { nameKey: 'colors.orangeFury', color: '#FF6600', gradient: ['#FF6600', '#FF8533'] as [string, string] },
-  { nameKey: 'colors.purpleDream', color: '#9B59B6', gradient: ['#9B59B6', '#B47BCF'] as [string, string] },
-  { nameKey: 'colors.goldenHour', color: '#F39C12', gradient: ['#F39C12', '#FFB84D'] as [string, string] },
-  { nameKey: 'colors.arcticSilver', color: '#95A5A6', gradient: ['#95A5A6', '#BDC3C7'] as [string, string] },
-  { nameKey: 'colors.midnightBlue', color: '#2C3E50', gradient: ['#2C3E50', '#34495E'] as [string, string] },
-  { nameKey: 'colors.pinkBlossom', color: '#FF69B4', gradient: ['#FF69B4', '#FF91C9'] as [string, string] },
-  { nameKey: 'colors.electricTeal', color: '#00CED1', gradient: ['#00CED1', '#00E5E8'] as [string, string] },
-  { nameKey: 'colors.sunsetOrange', color: '#FF4500', gradient: ['#FF4500', '#FF6347'] as [string, string] },
+const PRESET_COLORS: { nameKey: string; color: string }[] = [
+  { nameKey: 'colors.soulRed', color: '#CC0000' },
+  { nameKey: 'colors.racingBlue', color: '#0080FF' },
+  { nameKey: 'colors.britishGreen', color: '#006B3C' },
+  { nameKey: 'colors.orangeFury', color: '#FF6600' },
+  { nameKey: 'colors.purpleDream', color: '#9B59B6' },
+  { nameKey: 'colors.goldenHour', color: '#F39C12' },
+  { nameKey: 'colors.arcticSilver', color: '#95A5A6' },
+  { nameKey: 'colors.midnightBlue', color: '#34495E' },
+  { nameKey: 'colors.pinkBlossom', color: '#FF69B4' },
+  { nameKey: 'colors.electricTeal', color: '#00CED1' },
+  { nameKey: 'colors.sunsetOrange', color: '#FF4500' },
 ];
 
 export const ColorPicker: React.FC<ColorPickerProps> = ({ selectedColor, onColorSelect }) => {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
-  const selectedPreset = PRESET_COLORS.find(c => c.color === selectedColor);
+  const selectedPreset = PRESET_COLORS.find((c) => c.color === selectedColor);
 
   const handleSelect = (color: string) => {
     onColorSelect(color);
@@ -35,7 +42,7 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({ selectedColor, onColor
   };
 
   return (
-    <View style={styles.container}>
+    <View>
       <Text style={styles.label}>{t('settings.accentColor')}</Text>
 
       <TouchableOpacity
@@ -43,13 +50,13 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({ selectedColor, onColor
         onPress={() => setIsOpen(true)}
         activeOpacity={0.7}
       >
-        <View style={styles.selectedOption}>
-          <View style={[styles.colorDot, { backgroundColor: selectedColor }]} />
+        <View style={styles.dropdownContent}>
+          <View style={[styles.swatch, { backgroundColor: selectedColor }]} />
           <Text style={styles.selectedText}>
             {selectedPreset ? t(selectedPreset.nameKey) : t('common.custom')}
           </Text>
         </View>
-        <Ionicons name="chevron-down" size={20} color={COLORS.textSecondary} />
+        <Ionicons name="chevron-down" size={16} color={COLORS.textMuted} />
       </TouchableOpacity>
 
       <Modal
@@ -59,15 +66,15 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({ selectedColor, onColor
         onRequestClose={() => setIsOpen(false)}
       >
         <Pressable style={styles.overlay} onPress={() => setIsOpen(false)}>
-          <View style={styles.modalContent}>
+          <Pressable style={styles.modalContent} onPress={(e) => e.stopPropagation()}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>{t('settings.selectColor')}</Text>
               <TouchableOpacity onPress={() => setIsOpen(false)}>
-                <Ionicons name="close" size={24} color={COLORS.textSecondary} />
+                <Ionicons name="close" size={20} color={COLORS.textMuted} />
               </TouchableOpacity>
             </View>
 
-            <ScrollView style={styles.optionsList} showsVerticalScrollIndicator={false}>
+            <ScrollView showsVerticalScrollIndicator={false}>
               {PRESET_COLORS.map((preset) => {
                 const isSelected = selectedColor === preset.color;
                 return (
@@ -77,23 +84,20 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({ selectedColor, onColor
                     onPress={() => handleSelect(preset.color)}
                     activeOpacity={0.7}
                   >
-                    <LinearGradient
-                      colors={preset.gradient}
-                      start={{ x: 0, y: 0 }}
-                      end={{ x: 1, y: 1 }}
-                      style={styles.optionColorDot}
-                    />
-                    <Text style={[styles.optionText, isSelected && styles.optionTextSelected]}>
+                    <View style={[styles.swatch, { backgroundColor: preset.color }]} />
+                    <Text
+                      style={[styles.optionText, isSelected && styles.optionTextSelected]}
+                    >
                       {t(preset.nameKey)}
                     </Text>
                     {isSelected && (
-                      <Ionicons name="checkmark" size={20} color={COLORS.text} />
+                      <Ionicons name="checkmark" size={16} color={preset.color} />
                     )}
                   </TouchableOpacity>
                 );
               })}
             </ScrollView>
-          </View>
+          </Pressable>
         </Pressable>
       </Modal>
     </View>
@@ -101,96 +105,95 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({ selectedColor, onColor
 };
 
 const styles = StyleSheet.create({
-  container: {
-    marginVertical: 16,
-  },
   label: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
-    letterSpacing: 2,
-    fontWeight: '600',
-    marginBottom: 12,
+    fontFamily: FONTS.mono,
+    fontSize: 11,
+    color: COLORS.textMuted,
+    fontWeight: '700',
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+    marginBottom: SPACING.sm,
   },
   dropdown: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: COLORS.surface,
-    borderRadius: 12,
+    backgroundColor: COLORS.card,
     borderWidth: 1,
     borderColor: COLORS.border,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    borderRadius: RADIUS.sm,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.md,
   },
-  selectedOption: {
+  dropdownContent: {
     flexDirection: 'row',
     alignItems: 'center',
+    flex: 1,
   },
-  colorDot: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    marginRight: 12,
+  swatch: {
+    width: 14,
+    height: 14,
+    borderRadius: RADIUS.sm,
+    marginRight: SPACING.sm,
   },
   selectedText: {
-    fontSize: 16,
+    fontFamily: FONTS.mono,
+    fontSize: 13,
     color: COLORS.text,
-    fontWeight: '500',
   },
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 20,
+    padding: SPACING.lg,
   },
   modalContent: {
-    backgroundColor: COLORS.background,
-    borderRadius: 16,
+    backgroundColor: COLORS.card,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.sm,
     width: '100%',
-    maxWidth: 340,
+    maxWidth: 320,
     maxHeight: '70%',
-    ...SHADOWS.large,
+    overflow: 'hidden',
   },
   modalHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: 16,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.md,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
   },
   modalTitle: {
-    fontSize: 18,
-    fontWeight: '600',
+    fontFamily: FONTS.mono,
+    fontSize: 13,
+    fontWeight: '700',
     color: COLORS.text,
-  },
-  optionsList: {
-    padding: 8,
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
   },
   option: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 12,
-    borderRadius: 10,
-    marginVertical: 2,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.md,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
   },
   optionSelected: {
-    backgroundColor: COLORS.surface,
-  },
-  optionColorDot: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    marginRight: 12,
+    backgroundColor: COLORS.cardHover,
   },
   optionText: {
     flex: 1,
-    fontSize: 16,
-    color: COLORS.textSecondary,
+    fontFamily: FONTS.mono,
+    fontSize: 13,
+    color: COLORS.textMuted,
   },
   optionTextSelected: {
     color: COLORS.text,
-    fontWeight: '600',
+    fontWeight: '700',
   },
 });

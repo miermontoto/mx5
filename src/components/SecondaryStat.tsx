@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { COLORS, SHADOWS } from '../constants';
+import { COLORS, FONTS, SPACING } from '../constants';
+import { Card } from './Card';
 
 interface SecondaryStatProps {
   value: string | number;
@@ -13,69 +14,72 @@ export const SecondaryStat: React.FC<SecondaryStatProps> = ({
   value,
   label,
   color = COLORS.text,
-  icon
+  icon,
 }) => {
-  const formattedValue = typeof value === 'number' && !value.toString().includes('.')
-    ? value.toLocaleString('es-ES')
-    : value;
+  const formatted =
+    typeof value === 'number' && !value.toString().includes('.')
+      ? value.toLocaleString('es-ES')
+      : value;
 
   return (
-    <View style={styles.container}>
-      <View style={styles.card}>
-        <View style={[styles.colorIndicator, { backgroundColor: color + '30' }]} />
-        {icon && <View style={styles.iconContainer}>{icon}</View>}
-        <View style={styles.content}>
-          <Text style={[styles.value, { color }]}>{formattedValue}</Text>
-          <Text style={styles.label}>{label}</Text>
+    <View style={styles.wrapper}>
+      <Card noPadding>
+        <View style={styles.row}>
+          {/* barra de acento lateral (motif sis-style) */}
+          <View style={[styles.accentBar, { backgroundColor: color }]} />
+          <View style={styles.content}>
+            {icon && <View style={styles.icon}>{icon}</View>}
+            <View style={styles.text}>
+              <Text style={[styles.value, { color }]}>{formatted}</Text>
+              <Text style={styles.label}>{label}</Text>
+            </View>
+          </View>
         </View>
-      </View>
+      </Card>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
+  wrapper: {
     width: '50%',
-    paddingHorizontal: 6,
-    marginBottom: 12,
+    paddingHorizontal: SPACING.xs,
+    marginBottom: SPACING.sm,
   },
-  card: {
-    backgroundColor: COLORS.surface,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 12,
+  row: {
     flexDirection: 'row',
-    alignItems: 'center',
-    overflow: 'hidden',
-    ...SHADOWS.small,
+    alignItems: 'stretch',
   },
-  colorIndicator: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    bottom: 0,
-    width: 3,
-  },
-  iconContainer: {
-    marginRight: 12,
-    opacity: 0.6,
+  accentBar: {
+    width: 2,
   },
   content: {
     flex: 1,
-    paddingLeft: 4,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.md,
+  },
+  icon: {
+    marginRight: SPACING.sm,
+    opacity: 0.6,
+  },
+  text: {
+    flex: 1,
   },
   value: {
-    fontSize: 20,
-    fontWeight: '600',
+    fontFamily: FONTS.mono,
+    fontSize: 16,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'] as any,
     marginBottom: 2,
-    letterSpacing: -0.5,
   },
   label: {
-    fontSize: 11,
-    color: COLORS.textSecondary,
-    opacity: 0.7,
-    letterSpacing: 0.5,
-    fontWeight: '500',
+    fontFamily: FONTS.mono,
+    fontSize: 9,
+    color: COLORS.textMuted,
+    fontWeight: '700',
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
   },
 });

@@ -45,7 +45,7 @@ export const getColorForValue = (
 };
 
 export const getColorForDailyAverage = (avg: number, daysPassedRatio: number, yearlyLimit: number = YEARLY_LIMIT): string => {
-  if (avg === 0) return COLORS.textSecondary;
+  if (avg === 0) return COLORS.textMuted;
 
   const targetDaily = yearlyLimit / 365;
   // Allow slightly higher average early in the year

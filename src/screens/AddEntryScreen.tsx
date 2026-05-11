@@ -1,32 +1,22 @@
-import React, { useState, useEffect } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TextInput,
-  TouchableOpacity,
-  KeyboardAvoidingView,
-  Platform,
-  Alert,
-  ScrollView,
-} from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withSpring,
-  FadeIn,
-  SlideInDown,
-} from 'react-native-reanimated';
-import { useTranslation } from 'react-i18next';
+import { Ionicons } from '@expo/vector-icons';
 import { format } from 'date-fns';
 import { enUS, es } from 'date-fns/locale';
-import { COLORS, SHADOWS } from '../constants';
-import { addEntry, getLatestReading } from '../utils/storage';
+import React, { useEffect, useState } from 'react';
+import {
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { Input } from '../components/Input';
+import { COLORS, FONTS, RADIUS, SPACING } from '../constants';
 import { useSettings } from '../contexts/SettingsContext';
-import { Ionicons } from '@expo/vector-icons';
-
-const AnimatedTouchableOpacity = Animated.createAnimatedComponent(TouchableOpacity);
+import { addEntry, getLatestReading } from '../utils/storage';
 
 export const AddEntryScreen = ({ navigation }: any) => {
   const { t, i18n } = useTranslation();
@@ -37,7 +27,6 @@ export const AddEntryScreen = ({ navigation }: any) => {
   const [lastReading, setLastReading] = useState<number>(0);
   const [focusedInput, setFocusedInput] = useState<string | null>(null);
 
-  const buttonScale = useSharedValue(1);
   const dateLocale = i18n.language === 'es' ? es : enUS;
 
   useEffect(() => {
@@ -61,11 +50,11 @@ export const AddEntryScreen = ({ navigation }: any) => {
         t('addEntry.confirmLowerReading'),
         t('addEntry.lowerReadingMessage', {
           new: Number(totalKilometers).toLocaleString(i18n.language),
-          last: lastReading.toLocaleString(i18n.language)
+          last: lastReading.toLocaleString(i18n.language),
         }),
         [
           { text: t('common.cancel'), style: 'cancel' },
-          { text: t('common.continue'), onPress: () => saveEntry() }
+          { text: t('common.continue'), onPress: () => saveEntry() },
         ]
       );
       return;
@@ -76,8 +65,6 @@ export const AddEntryScreen = ({ navigation }: any) => {
 
   const saveEntry = async () => {
     setIsLoading(true);
-    buttonScale.value = withSpring(0.95);
-
     try {
       await addEntry({
         id: Date.now().toString(),
@@ -90,123 +77,93 @@ export const AddEntryScreen = ({ navigation }: any) => {
       Alert.alert(t('common.error'), t('addEntry.saveError'));
     } finally {
       setIsLoading(false);
-      buttonScale.value = withSpring(1);
     }
   };
-
-  const buttonAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: buttonScale.value }],
-  }));
 
   return (
     <KeyboardAvoidingView
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
-      <LinearGradient
-        colors={[COLORS.background, COLORS.backgroundSecondary]}
-        style={styles.gradient}
-      />
-
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        <Animated.View
-          entering={FadeIn.duration(600)}
-          style={styles.header}
-        >
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.header}>
           <TouchableOpacity
             style={styles.closeButton}
             onPress={() => navigation.goBack()}
             activeOpacity={0.7}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
-            <Ionicons name="close" size={24} color={COLORS.text} />
+            <Ionicons name="close" size={18} color={COLORS.textMuted} />
           </TouchableOpacity>
 
           <Text style={styles.title}>{t('addEntry.title')}</Text>
-          <View style={styles.dateBadge}>
-            <Text style={styles.date}>
-              {format(new Date(), i18n.language === 'es' ? "d 'de' MMMM 'de' yyyy" : "MMMM d, yyyy", { locale: dateLocale })}
-            </Text>
-          </View>
-        </Animated.View>
-
-        <Animated.View
-          entering={SlideInDown.delay(200).springify()}
-          style={styles.form}
-        >
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>{t('addEntry.currentOdometer')}</Text>
-            <View style={[
-              styles.inputContainer,
-              focusedInput === 'km' && [styles.inputContainerFocused, { borderColor: settings.accentColor }]
-            ]}>
-              <TextInput
-                style={styles.input}
-                value={totalKilometers}
-                onChangeText={setTotalKilometers}
-                keyboardType="numeric"
-                placeholder="0"
-                placeholderTextColor={COLORS.textTertiary}
-                onFocus={() => setFocusedInput('km')}
-                onBlur={() => setFocusedInput(null)}
-                autoFocus
-              />
-              <Text style={styles.inputUnit}>{t('common.kmUnit')}</Text>
-            </View>
-            {lastReading > 0 && (
-              <View style={styles.helperContainer}>
-                <View style={[styles.helperDot, { backgroundColor: settings.accentColor }]} />
-                <Text style={styles.helper}>
-                  {t('addEntry.lastReading', { value: lastReading.toLocaleString(i18n.language) })}
-                </Text>
-              </View>
+          <Text style={[styles.date, { color: settings.accentColor }]}>
+            {format(
+              new Date(),
+              i18n.language === 'es' ? "d 'de' MMMM, yyyy" : 'MMMM d, yyyy',
+              { locale: dateLocale }
             )}
-          </View>
+          </Text>
+        </View>
 
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>{t('addEntry.notesOptional')}</Text>
-            <View style={[
-              styles.inputContainer,
-              styles.textAreaContainer,
-              focusedInput === 'note' && [styles.inputContainerFocused, { borderColor: settings.accentColor }]
-            ]}>
-              <TextInput
-                style={[styles.input, styles.textArea]}
-                value={note}
-                onChangeText={setNote}
-                placeholder={t('addEntry.notesPlaceholder')}
-                placeholderTextColor={COLORS.textTertiary}
-                onFocus={() => setFocusedInput('note')}
-                onBlur={() => setFocusedInput(null)}
-                multiline
-                numberOfLines={4}
-              />
-            </View>
-          </View>
-        </Animated.View>
+        <View style={styles.inputGroup}>
+          <Text style={styles.label}>{t('addEntry.currentOdometer')}</Text>
+          <Input
+            focused={focusedInput === 'km'}
+            unit={t('common.kmUnit')}
+            inputProps={{
+              value: totalKilometers,
+              onChangeText: setTotalKilometers,
+              keyboardType: 'numeric',
+              placeholder: '0',
+              onFocus: () => setFocusedInput('km'),
+              onBlur: () => setFocusedInput(null),
+              autoFocus: true,
+            }}
+          />
+          {lastReading > 0 && (
+            <Text style={styles.helper}>
+              {t('addEntry.lastReading', {
+                value: lastReading.toLocaleString(i18n.language),
+              })}
+            </Text>
+          )}
+        </View>
 
-        <Animated.View
-          entering={SlideInDown.delay(400).springify()}
-          style={styles.buttonContainer}
+        <View style={styles.inputGroup}>
+          <Text style={styles.label}>{t('addEntry.notesOptional')}</Text>
+          <Input
+            focused={focusedInput === 'note'}
+            multiline
+            inputProps={{
+              value: note,
+              onChangeText: setNote,
+              placeholder: t('addEntry.notesPlaceholder'),
+              multiline: true,
+              numberOfLines: 4,
+              onFocus: () => setFocusedInput('note'),
+              onBlur: () => setFocusedInput(null),
+            }}
+          />
+        </View>
+
+        <TouchableOpacity
+          style={[
+            styles.saveButton,
+            { backgroundColor: settings.accentColor },
+            isLoading && styles.saveButtonDisabled,
+          ]}
+          onPress={handleSave}
+          disabled={isLoading}
+          activeOpacity={0.8}
         >
-          <AnimatedTouchableOpacity
-            style={[styles.button, styles.saveButton, buttonAnimatedStyle]}
-            onPress={handleSave}
-            disabled={isLoading}
-            activeOpacity={0.8}
-          >
-            <LinearGradient
-              colors={[settings.accentColor, settings.accentColor + 'CC']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.buttonGradient}
-            >
-              <Text style={styles.saveButtonText}>
-                {isLoading ? t('addEntry.savingButton') : t('addEntry.saveButton')}
-              </Text>
-            </LinearGradient>
-          </AnimatedTouchableOpacity>
-        </Animated.View>
+          <Text style={styles.saveButtonText}>
+            {isLoading ? t('addEntry.savingButton') : t('addEntry.saveButton')}
+          </Text>
+        </TouchableOpacity>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -217,143 +174,75 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.background,
   },
-  gradient: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    top: 0,
-    bottom: 0,
-  },
   scrollContent: {
     flexGrow: 1,
-    paddingHorizontal: 20,
+    paddingHorizontal: SPACING.lg,
+    paddingBottom: SPACING.xxl,
   },
   header: {
-    paddingTop: 60,
-    paddingBottom: 32,
+    paddingTop: 56,
+    paddingBottom: SPACING.xl,
   },
   closeButton: {
     position: 'absolute',
-    top: 60,
-    right: 20,
-    width: 44,
-    height: 44,
+    top: 56,
+    right: 0,
+    width: 32,
+    height: 32,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: COLORS.surface,
-    borderRadius: 22,
-    zIndex: 10,
   },
   title: {
-    fontSize: 32,
-    fontWeight: '300',
+    fontFamily: FONTS.mono,
+    fontSize: 18,
+    fontWeight: '700',
     color: COLORS.text,
-    marginBottom: 12,
-    letterSpacing: -1,
-  },
-  dateBadge: {
-    backgroundColor: COLORS.surface,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
-    alignSelf: 'flex-start',
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    marginBottom: SPACING.xs,
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
   },
   date: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
+    fontFamily: FONTS.mono,
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.6,
     textTransform: 'uppercase',
-    letterSpacing: 1,
-    fontWeight: '500',
-  },
-  form: {
-    flex: 1,
   },
   inputGroup: {
-    marginBottom: 40,
+    marginBottom: SPACING.lg,
   },
   label: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
-    marginBottom: 16,
-    letterSpacing: 2,
-    fontWeight: '600',
-  },
-  inputContainer: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    ...SHADOWS.small,
-  },
-  inputContainerFocused: {
-    borderColor: COLORS.primary,
-    backgroundColor: COLORS.surfaceLight,
-  },
-  textAreaContainer: {
-    alignItems: 'flex-start',
-    paddingVertical: 16,
-  },
-  input: {
-    flex: 1,
-    paddingVertical: 20,
-    fontSize: 28,
-    color: COLORS.text,
-    fontWeight: '300',
-    letterSpacing: -1,
-  },
-  inputUnit: {
-    fontSize: 16,
-    color: COLORS.textSecondary,
-    fontWeight: '500',
-    marginLeft: 8,
-  },
-  textArea: {
-    fontSize: 16,
-    lineHeight: 24,
-    paddingVertical: 0,
-  },
-  helperContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 12,
-    paddingHorizontal: 8,
-  },
-  helperDot: {
-    width: 4,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: COLORS.primary,
-    marginRight: 8,
+    fontFamily: FONTS.mono,
+    fontSize: 10,
+    color: COLORS.textMuted,
+    fontWeight: '700',
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+    marginBottom: SPACING.sm,
   },
   helper: {
-    fontSize: 13,
-    color: COLORS.textSecondary,
-  },
-  buttonContainer: {
-    paddingVertical: 20,
-    paddingBottom: 40,
-  },
-  button: {
-    borderRadius: 16,
-    overflow: 'hidden',
-    ...SHADOWS.medium,
+    fontFamily: FONTS.mono,
+    fontSize: 10,
+    color: COLORS.textDim,
+    marginTop: SPACING.sm,
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
   },
   saveButton: {
-    backgroundColor: COLORS.primary,
-  },
-  buttonGradient: {
-    paddingVertical: 20,
+    paddingVertical: SPACING.md,
+    borderRadius: RADIUS.sm,
     alignItems: 'center',
+    marginTop: SPACING.md,
+  },
+  saveButtonDisabled: {
+    opacity: 0.4,
   },
   saveButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: COLORS.text,
-    letterSpacing: 1.5,
+    fontFamily: FONTS.mono,
+    fontSize: 13,
+    color: '#fff',
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
   },
 });
